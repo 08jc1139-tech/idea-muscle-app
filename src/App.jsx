@@ -5,10 +5,12 @@ import Home from './screens/Home'
 import PreStart from './screens/PreStart'
 import ActiveTraining from './screens/ActiveTraining'
 import ResultInfo from './screens/ResultInfo'
+import History from './screens/History'
+import { getRandomModule } from './data/static'
 
 function App() {
   const { user, saveSession } = useApp();
-  const [screen, setScreen] = useState('home'); // 'home', 'pre-start', 'training', 'result'
+  const [screen, setScreen] = useState('home'); // 'home', 'pre-start', 'training', 'result', 'history'
   const [currentSessionData, setCurrentSessionData] = useState(null);
 
   // Safety check
@@ -16,27 +18,29 @@ function App() {
 
   // Navigation Logic
   const handleStartRequest = () => {
+    // Generate random module here
+    const moduleConfig = getRandomModule();
+    setCurrentSessionData({
+      moduleConfig: moduleConfig,
+      startTime: null
+    });
     setScreen('pre-start');
   };
 
-  const handleStartTraining = (constraints) => {
-    // Initialize session data
-    setCurrentSessionData({
-      constraints,
-      words: [], // Will be filled by ActiveTraining or we could move word gen here. 
-      // For now, ActiveTraining generates them, so we'll capture them on finish.
+  const handleStartTraining = () => {
+    // Start timing
+    setCurrentSessionData(prev => ({
+      ...prev,
       startTime: Date.now()
-    });
+    }));
     setScreen('training');
   };
 
-  const handleFinishTraining = (ideas, words, constraints) => {
+  const handleFinishTraining = (ideas) => {
     // Capture the results
     setCurrentSessionData(prev => ({
       ...prev,
       ideas,
-      words,
-      constraints // Ensure we have the latest
     }));
     setScreen('result');
   };
@@ -62,16 +66,24 @@ function App() {
     setCurrentSessionData(null);
   };
 
+  const handleHistory = () => {
+    setScreen('history');
+  }
+
   // Screen Rendering
   const renderScreen = () => {
     switch (screen) {
       case 'home':
-        return <Home onStart={handleStartRequest} />;
+        return <Home onStart={handleStartRequest} onHistory={handleHistory} />;
       case 'pre-start':
-        return <PreStart onStartSession={handleStartTraining} onBack={handleBackToHome} />;
+        return <PreStart
+          moduleConfig={currentSessionData?.moduleConfig}
+          onStartSession={handleStartTraining}
+          onBack={handleBackToHome}
+        />;
       case 'training':
         return <ActiveTraining
-          constraints={currentSessionData?.constraints || []}
+          moduleConfig={currentSessionData?.moduleConfig}
           onFinish={handleFinishTraining}
         />;
       case 'result':
@@ -79,8 +91,10 @@ function App() {
           sessionData={currentSessionData}
           onSave={handleSaveAndClose}
         />;
+      case 'history':
+        return <History onBack={handleBackToHome} />;
       default:
-        return <Home onStart={handleStartRequest} />;
+        return <Home onStart={handleStartRequest} onHistory={handleHistory} />;
     }
   };
 
